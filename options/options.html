@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gr4vy settings</title>
+<link rel="stylesheet" href="options.css">
+</head>
+<body>
+<main>
+  <header class="top">
+    <div>
+      <p class="kicker">Gr4vy · Chrome extension for Google Meet</p>
+      <h1>Who's sharing their screen today?</h1>
+    </div>
+    <p class="lede">Choose each weekday's show and soundtrack, upload your own music, and manage this week's history. Changes save as you go.</p>
+  </header>
+
+  <section>
+    <h2>Shows and soundtracks by day</h2>
+    <p class="hint">Each weekday gets its own show automatically. Saturday and Sunday use Friday's settings for the show. You can also switch the show for one day from the picker itself.</p>
+    <div id="days" class="days"></div>
+  </section>
+
+  <section class="card" id="find-music">
+    <h2>Find music</h2>
+    <p class="hint">Search openly licensed music on <a href="https://openverse.org" target="_blank" rel="noopener">Openverse</a> (Jamendo, Freesound and Wikimedia Commons). Preview a track, then add it to a day. Each track keeps its creator and license, and Gr4vy shows them wherever the track appears.</p>
+    <form id="musicForm" class="search" autocomplete="off">
+      <input type="search" id="musicQuery" placeholder="Try christmas, jingle bells, lofi, 8-bit…" maxlength="200" aria-label="Search music">
+      <select id="musicLength" aria-label="Length">
+        <option value="">Any length</option>
+        <option value="shortest">Under 30 s</option>
+        <option value="short">30 s to 2 min</option>
+        <option value="medium">2 to 10 min</option>
+      </select>
+      <select id="musicLicense" aria-label="License">
+        <option value="commercial">OK for work use (commercial)</option>
+        <option value="pd">Public domain only (no credit needed)</option>
+        <option value="">Any open license</option>
+      </select>
+      <button type="submit" class="primary">Search</button>
+    </form>
+    <div class="chips" id="musicChips"></div>
+    <p class="status" id="musicStatus" role="status"></p>
+    <ul class="results" id="musicResults"></ul>
+    <div class="buttons"><button type="button" id="musicMore" hidden>More results</button></div>
+  </section>
+
+  <section class="grid2">
+    <div class="card">
+      <h2>Sound</h2>
+      <label class="row"><input type="checkbox" id="autoplay"> Start the music when the show starts</label>
+      <label class="row"><input type="checkbox" id="muted"> Muted (the picker's mute button changes this too)</label>
+      <label class="row"><input type="checkbox" id="shareToCall"> Send to the call: everyone hears the music and effects through your mic, whatever you share</label>
+      <label class="row col">Volume <input type="range" id="volume" min="0" max="1" step="0.05"></label>
+      <p class="hint">With "Send to the call" on, the picker's music and effects are mixed into your microphone. Refresh the Meet tab after changing it. The spoken countdown and commentator stay on your computer only. Tip: wear headphones so your mic doesn't pick the music up a second time, and if the music sounds choppy for others, turn off Meet's noise cancellation (Meet settings › Audio).</p>
+    </div>
+    <div class="card">
+      <h2>This week</h2>
+      <p class="hint" id="weekLabel"></p>
+      <ul id="history" class="history"></ul>
+      <div class="buttons">
+        <button type="button" id="resetHistory" class="danger">Reset this week's history</button>
+        <button type="button" id="clearSkips">Clear today's skips</button>
+        <button type="button" id="resetRoster">Forget hand-edited names</button>
+      </div>
+      <p class="status" id="status" role="status"></p>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Voice test</h2>
+    <p class="hint">The rocket countdown and the race commentator are spoken by your computer's text-to-speech. Press the button, listen, and check the report.</p>
+    <div class="buttons"><button type="button" id="testVoice">Test voice</button></div>
+    <pre id="voiceReport" class="report" aria-live="polite"></pre>
+  </section>
+
+  <section class="card about">
+    <h2>About</h2>
+    <p>All built-in music and sound effects are original and generated live with the Web Audio API, so there are no audio files to license. The fonts (Inter, Space Grotesk, Orbitron, Rye, Press Start 2P, Limelight, Monoton) are bundled under the SIL Open Font License. Your history, names and uploaded tracks stay in this browser's extension storage.</p>
+    <p>If names stop appearing, Google probably changed Meet's page. Use Add or Edit in the lineup meanwhile, and update the selectors in <code>src/lib/meet-dom.js</code>.</p>
+  </section>
+</main>
+<script src="../src/lib/util.js"></script>
+<script src="../src/lib/themes.js"></script>
+<script src="../src/lib/state.js"></script>
+<script src="../src/lib/audio.js"></script>
+<script src="../src/lib/music.js"></script>
+<script src="options.js"></script>
+</body>
+</html>
