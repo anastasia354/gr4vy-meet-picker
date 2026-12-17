@@ -53,7 +53,8 @@
   });
 
   // Poll only while the tab is visible; check right away when it comes back.
-  function startPolling() { clearInterval(timer); timer = setInterval(check, 2000); }
+  // check() can retire this copy synchronously (the extension was reloaded), so never restart after that.
+  function startPolling() { clearInterval(timer); if (!retired) timer = setInterval(check, 2000); }
   function onVisibility() {
     if (retired) return;
     if (document.hidden) clearInterval(timer);
