@@ -20,6 +20,7 @@
   function teardown() {
     retired = true;
     clearInterval(timer);
+    document.removeEventListener('visibilitychange', onVisibility);
     if (picker) { try { picker.teardown(); } catch (e) { /* already gone */ } picker = null; }
   }
 
@@ -51,6 +52,16 @@
     if (msg && msg.type === 'gravy:open' && !retired) ensurePicker().then((p) => { if (p) { p.setFabVisible(true); p.open(); } });
   });
 
+  // Poll only while the tab is visible; check right away when it comes back.
+  // check() can retire this copy synchronously (the extension was reloaded), so never restart after that.
+  function startPolling() { clearInterval(timer); if (!retired) timer = setInterval(check, 2000); }
+  function onVisibility() {
+    if (retired) return;
+    if (document.hidden) clearInterval(timer);
+    else { check(); startPolling(); }
+  }
+  document.addEventListener('visibilitychange', onVisibility);
+
   check();
-  timer = setInterval(check, 2000);
+  if (!document.hidden) startPolling();
 })();

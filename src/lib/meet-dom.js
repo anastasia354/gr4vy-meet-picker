@@ -138,11 +138,14 @@
     return { names: [], source: 'none' };
   }
 
-  function findPeopleButton() {
+  // quick: selectors only. The localized fallback below looks inside every button on the page,
+  // which is too heavy to run on a timer.
+  function findPeopleButton(quick) {
     for (const sel of SELECTORS.peopleButton) {
       const el = document.querySelector(sel);
       if (el) return el;
     }
+    if (quick) return null;
     // Localized label: look for the People icon inside a toolbar button.
     for (const btn of document.querySelectorAll('button, [role="button"]')) {
       const icon = btn.querySelector('i, .google-material-icons, .material-icons-extended, [aria-hidden="true"]');
@@ -170,8 +173,9 @@
     return ok;
   }
 
+  // Runs every couple of seconds, so it stays cheap: video tiles, or a People button found by selector.
   function isInCall() {
-    return !!document.querySelector(SELECTORS.tile) || !!findPeopleButton();
+    return !!document.querySelector(SELECTORS.tile) || !!findPeopleButton(true);
   }
 
   G.meet = { SELECTORS, readParticipants, openPeoplePanel, isInCall, cleanName, isUiText };

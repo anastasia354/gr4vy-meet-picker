@@ -32,7 +32,10 @@
       this.canvas.style.width = w + 'px'; this.canvas.style.height = h + 'px';
       this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
-    clear() { this.items = []; this.emitters = []; this.ctx.clearRect(0, 0, this.w, this.h); }
+    clear() { this.items = []; this.emitters = []; this.ctx.clearRect(0, 0, this.w || 0, this.h || 0); }
+    // Frees the canvas's pixel buffer (about 10 MB on a high-DPI screen) while nothing is shown.
+    // The on-screen size comes from CSS, so the layout doesn't change.
+    release() { this.clear(); this.canvas.width = 0; this.canvas.height = 0; this.w = this.h = 0; }
 
     spawn(kind, x, y, o = {}) {
       const p = { kind, x, y, vx: o.vx || 0, vy: o.vy || 0, life: 0, max: o.max || 3, rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.3, size: o.size || 8, color: o.color || '#fff', g: o.g == null ? 0.18 : o.g, drag: o.drag || 0.995 };

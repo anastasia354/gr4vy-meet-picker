@@ -61,7 +61,13 @@
   }
 
   // Chrome keeps a new audio context paused until a click or key press on the page.
-  const wake = () => { makeCtx(); if (ctx.state !== 'running') ctx.resume().then(tick, () => {}); };
+  // No audio context until Meet is actually sending audio: a click in the lobby or on Meet's home
+  // page shouldn't start an audio thread. A context made after any earlier click starts running.
+  const wake = () => {
+    if (!ctx && !senders.size) return;
+    makeCtx();
+    if (ctx.state !== 'running') ctx.resume().then(tick, () => {});
+  };
   document.addEventListener('pointerdown', wake, true);
   document.addEventListener('keydown', wake, true);
 
@@ -113,7 +119,11 @@
     else setState('ready');
   }
 
-  function tick() { if (senders.size) makeCtx(); attachPicker(); upgrade(); refreshState(); }
+  function tick() {
+    if (!senders.size && !ctx) return; // not in a call yet: nothing to do
+    if (senders.size) makeCtx();
+    attachPicker(); upgrade(); refreshState();
+  }
   setInterval(tick, 1000);
 
   // Meet must keep seeing its own track on the sender, not the mixed one.
