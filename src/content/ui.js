@@ -28,7 +28,6 @@
     }
 
     async init() {
-      G.loadFonts();
       this.settings = await G.loadSettings();
       this.audio.muted = this.settings.muted;
       this.audio.shareToCall(this.settings.shareToCall !== false);
@@ -96,12 +95,21 @@
         refresh: $('.g-refresh'), add: $('.g-add'), edit: $('.g-edit'),
       };
       this.particles = new G.fx.Particles(this.el.fx);
-      this.particles.resize(980, 640);
+      this.particles.release(); // sized when the picker opens
       this.bind();
       (document.body || document.documentElement).appendChild(this.host);
       this.applyTheme();
       this.placeFab();
       this.audio.onChange(() => this.renderTracks());
+      // Only the G button is on screen until the picker opens: fetch just its font, when idle.
+      const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 1500));
+      idle(() => G.loadFonts(['Space Grotesk'], '', false));
+    }
+
+    // Fonts for the current show, plus extended-Latin subsets if a name in the lineup needs them.
+    loadThemeFonts() {
+      const names = (this.names || this.detected.names || []).join(' ');
+      G.loadFonts([G.primaryFamily(this.theme.font)], names);
     }
 
     // ---------- Theme ----------
@@ -146,6 +154,7 @@
         if (this.state === 'result') { this.state = 'idle'; this.winner = null; }
         this.particles.clear();
         this.applyTheme(); this.mountScene(); await this.renderAll();
+        this.loadThemeFonts();
       });
       e.refresh.addEventListener('click', async () => {
         const ok = await G.meet.openPeoplePanel();
@@ -214,6 +223,7 @@
       this.settings = await G.loadSettings();
       this.applyTheme();
       this.fit();
+      this.particles.resize(980, 640);
       this.el.overlay.hidden = false;
       this.state = 'idle'; this.winner = null;
       this.readNames();
@@ -223,6 +233,7 @@
       }
       this.mountScene();
       await this.renderAll();
+      this.loadThemeFonts();
       this.el.main.focus();
       this.refreshTimer = setInterval(() => {
         if (this.state !== 'idle' || this.editing || this.adding) return;
@@ -237,7 +248,7 @@
       this.audio.stop(0.6);
       this.audio.stopSpeech();
       if (this.scene) { this.scene.destroy(); this.scene = null; }
-      this.particles.clear();
+      this.particles.release();
       this.state = 'idle';
       this.editing = this.adding = false;
     }
@@ -389,6 +400,8 @@
           const data = await G.loadTrackData(id);
           if (!data) { this.toast("That track's audio is missing. Upload it again in options."); return; }
           try { buf = await this.audio.decodeDataUrl(data); } catch (e) { this.toast("Couldn't play that file."); return; }
+          // A decoded upload can take tens of MB, so keep only the latest one.
+          this.buffers.clear();
           this.buffers.set(id, buf);
         }
         this.audio.play(key, { buffer: buf });

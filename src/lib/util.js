@@ -110,24 +110,41 @@
     latin: 'U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD',
     ext: 'U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF',
   };
-  let fontsPromise = null;
-  function loadFonts() {
-    if (fontsPromise) return fontsPromise;
-    fontsPromise = Promise.all(FONT_FILES.map(async ([family, file, range]) => {
-      try {
-        const res = await fetch(chrome.runtime.getURL('assets/fonts/' + file));
-        const buf = await res.arrayBuffer();
-        const face = new FontFace(family, buf, { weight: '100 900', unicodeRange: RANGES[range], display: 'swap' });
-        await face.load();
-        document.fonts.add(face);
-      } catch (e) { /* fall back to system fonts */ }
-    }));
-    return fontsPromise;
+  // Characters only the "ext" subsets cover (accented Latin beyond Latin-1, and so on).
+  const NEEDS_EXT = /[Ā-˿ᴀ-ᶿḀ-ỿ₠-⃄ℓⱠ-Ɀ꜠-ꟿ]/;
+  // The picker UI always uses Inter and Space Grotesk; each show adds its own display font.
+  const UI_FAMILIES = ['Inter', 'Space Grotesk'];
+  const fontLoads = new Map(); // file -> Promise
+  function loadFontFile(family, file, range) {
+    if (!fontLoads.has(file)) {
+      fontLoads.set(file, (async () => {
+        try {
+          const res = await fetch(chrome.runtime.getURL('assets/fonts/' + file));
+          const buf = await res.arrayBuffer();
+          const face = new FontFace(family, buf, { weight: '100 900', unicodeRange: RANGES[range], display: 'swap' });
+          await face.load();
+          document.fonts.add(face);
+        } catch (e) { /* fall back to system fonts */ }
+      })());
+    }
+    return fontLoads.get(file);
   }
+  // Loads only what is needed: the given families (plus the UI fonts), and their "ext" subsets
+  // only when `text` (for example the lineup names) has characters outside basic Latin.
+  // Each file is fetched at most once per page.
+  function loadFonts(families = [], text = '', withUi = true) {
+    const want = new Set([...(withUi ? UI_FAMILIES : []), ...families]);
+    const ext = NEEDS_EXT.test(text);
+    return Promise.all(FONT_FILES
+      .filter(([family, , range]) => want.has(family) && (range === 'latin' || ext))
+      .map(([family, file, range]) => loadFontFile(family, file, range)));
+  }
+  // First family named in a CSS font-family list: "Orbitron, 'Space Grotesk', sans-serif" -> Orbitron.
+  function primaryFamily(css) { return String(css || '').split(',')[0].replace(/["']/g, '').trim(); }
 
   Object.assign(G, {
     DAY_KEYS, DAY_SHORT, DAY_LONG, WEEKDAYS, PERSON_COLORS,
     isoDate, todayKey, dayKey, weekStartKey, personColor, normName, initial, firstName,
-    shuffle, pick, clamp, lerp, ease, sleep, esc, fmtDuration, uid, tween, wait, store, loadFonts, hash,
+    shuffle, pick, clamp, lerp, ease, sleep, esc, fmtDuration, uid, tween, wait, store, loadFonts, primaryFamily, hash,
   });
 })();
