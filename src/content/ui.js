@@ -154,7 +154,6 @@
         if (this.state === 'result') { this.state = 'idle'; this.winner = null; }
         this.particles.clear();
         this.applyTheme(); this.mountScene(); await this.renderAll();
-        this.loadThemeFonts();
       });
       e.refresh.addEventListener('click', async () => {
         const ok = await G.meet.openPeoplePanel();
@@ -233,7 +232,6 @@
       }
       this.mountScene();
       await this.renderAll();
-      this.loadThemeFonts();
       this.el.main.focus();
       this.refreshTimer = setInterval(() => {
         if (this.state !== 'idle' || this.editing || this.adding) return;
@@ -299,6 +297,8 @@
 
     async renderAll() {
       await this.load();
+      // Every lineup or show change comes through here; files already loaded aren't fetched again.
+      this.loadThemeFonts();
       if (this.state === 'idle') this.scene.setPool(this.pool);
       this.renderStage();
       this.renderTracks();
